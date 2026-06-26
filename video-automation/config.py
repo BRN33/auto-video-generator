@@ -10,10 +10,10 @@ from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
-load_dotenv()
-
 # ── Klasör Yolları ─────────────────────────────────────────────────────────
 BASE_DIR   = Path(__file__).parent.resolve()
+
+load_dotenv(BASE_DIR / ".env", override=True)
 ASSETS_DIR = BASE_DIR / "assets"
 FONTS_DIR  = ASSETS_DIR / "fonts"
 MUSIC_DIR  = ASSETS_DIR / "music"
