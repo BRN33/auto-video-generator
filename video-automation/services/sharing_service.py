@@ -46,10 +46,11 @@ from pathlib import Path
 from typing import Optional
 
 import requests
+from pathlib import Path as _Path
 from dotenv import load_dotenv
 from loguru import logger
 
-load_dotenv()
+load_dotenv(_Path(__file__).parent.parent / ".env", override=True)
 
 ASSETS_DIR   = Path("assets")
 YT_TOKEN     = ASSETS_DIR / "youtube_token.json"

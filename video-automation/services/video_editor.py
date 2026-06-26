@@ -35,12 +35,13 @@ from pathlib import Path
 from textwrap import wrap
 from typing import Optional
 
+from pathlib import Path as _Path
 from dotenv import load_dotenv
 from loguru import logger
 
 from services.pipeline import PipelineResult, SceneAssets
 
-load_dotenv()
+load_dotenv(_Path(__file__).parent.parent / ".env", override=True)
 
 # ── Sabitler ───────────────────────────────────────────────────────────────
 VIDEO_W   = 1080

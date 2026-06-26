@@ -29,12 +29,13 @@ import json
 import os
 from typing import TypedDict
 
+from pathlib import Path as _Path
 from dotenv import load_dotenv
 from openai import OpenAI
 from openai import APIError, RateLimitError, APITimeoutError
 from loguru import logger
 
-load_dotenv()
+load_dotenv(_Path(__file__).parent.parent / ".env", override=True)
 
 # ── OpenAI JSON Schema (Structured Outputs) ────────────────────────────────
 

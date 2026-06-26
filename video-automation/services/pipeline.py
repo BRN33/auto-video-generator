@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+from pathlib import Path as _Path
 from dotenv import load_dotenv
 from loguru import logger
 
@@ -27,7 +28,7 @@ from services.script_processor import process_script, Scene
 from services.audio_generator import generate_all_audio, get_audio_duration
 from services.image_generator import generate_all_images
 
-load_dotenv()
+load_dotenv(_Path(__file__).parent.parent / ".env", override=True)
 
 ImageProvider = Literal["stability", "openai", "huggingface"]
 TtsProvider   = Literal["openai", "elevenlabs"]

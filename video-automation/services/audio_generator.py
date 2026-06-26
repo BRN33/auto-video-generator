@@ -23,12 +23,13 @@ import time
 from pathlib import Path
 from typing import Literal
 
+from pathlib import Path as _Path
 from dotenv import load_dotenv
 from loguru import logger
 
 from services.script_processor import Scene
 
-load_dotenv()
+load_dotenv(_Path(__file__).parent.parent / ".env", override=True)
 
 # ── Sabitler ───────────────────────────────────────────────────────────────
 AUDIO_DIR = Path("assets/audio")
