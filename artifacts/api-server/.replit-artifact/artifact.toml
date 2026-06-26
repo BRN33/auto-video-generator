@@ -10,7 +10,7 @@ name = "Streamlit"
 paths = ["/"]
 
 [services.development]
-run = "cd video-automation && python3.11 -m streamlit run main.py --server.port 8000 --server.address 0.0.0.0 --server.headless true"
+run = "cd /home/runner/workspace/video-automation && python3.11 -m streamlit run main.py --server.port 8000 --server.address 0.0.0.0 --server.headless true"
 
 [[services]]
 localPort = 8080
