@@ -1,0 +1,59 @@
+# ─────────────────────────────────────────────
+# Core AI & API
+# ─────────────────────────────────────────────
+openai>=1.30.0               # TTS, GPT metin analizi, Whisper API
+openai-whisper>=20231117     # Yerel Whisper (zaman damgalı altyazı)
+stability-sdk>=0.8.5         # Stability AI görsel üretimi
+diffusers>=0.27.0            # HuggingFace Diffusers (SDXL vb.)
+transformers>=4.40.0         # HuggingFace model desteği
+accelerate>=0.29.0           # GPU hızlandırma (diffusers ile birlikte)
+
+# ─────────────────────────────────────────────
+# Video & Ses İşleme
+# ─────────────────────────────────────────────
+moviepy>=1.0.3               # Video birleştirme ve düzenleme
+ffmpeg-python>=0.2.0         # FFmpeg Python wrapper (ince ayar işlemleri)
+pydub>=0.25.1                # Ses dosyası manipülasyonu
+soundfile>=0.12.1            # Ses okuma/yazma
+
+# ─────────────────────────────────────────────
+# Görsel İşleme
+# ─────────────────────────────────────────────
+Pillow>=10.3.0               # Görsel yükleme, boyutlandırma, altyazı overlay
+imageio>=2.34.0              # Video frame okuma/yazma
+imageio-ffmpeg>=0.4.9        # imageio için FFmpeg backend
+
+# ─────────────────────────────────────────────
+# Altyazı & Metin
+# ─────────────────────────────────────────────
+srt>=3.5.3                   # SRT altyazı dosyası parse/üretim
+
+# ─────────────────────────────────────────────
+# YouTube Yayınlama
+# ─────────────────────────────────────────────
+google-auth>=2.29.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
+google-api-python-client>=2.127.0   # YouTube Data API v3
+
+# ─────────────────────────────────────────────
+# Instagram Yayınlama
+# ─────────────────────────────────────────────
+instagrapi>=2.0.0            # Instagram private API wrapper
+
+# ─────────────────────────────────────────────
+# Arayüz & CLI
+# ─────────────────────────────────────────────
+streamlit>=1.35.0            # Opsiyonel basit web arayüzü
+click>=8.1.7                 # CLI komut sistemi
+rich>=13.7.0                 # Renkli terminal çıktısı ve progress bar
+tqdm>=4.66.0                 # Progress bar (alternatif)
+
+# ─────────────────────────────────────────────
+# Yardımcı Araçlar
+# ─────────────────────────────────────────────
+python-dotenv>=1.0.1         # .env dosyasından API key yükleme
+requests>=2.31.0             # HTTP istekleri
+pydantic>=2.7.0              # Veri doğrulama ve config modeli
+loguru>=0.7.2                # Gelişmiş loglama
+tenacity>=8.3.0              # Hata durumunda otomatik yeniden deneme (retry)
