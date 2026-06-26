@@ -7,8 +7,15 @@ Uygulamanın giriş noktası. İki mod destekler:
   2. Streamlit : `streamlit run main.py`
      Streamlit ortamında olduğu otomatik algılanır.
 
-Pipeline akışı:
-  Metin → Sahne bölme → TTS → Görsel → Altyazı → Video → Yayın
+Tam pipeline akışı:
+  Metin
+    → GPT-4o: Sahnelere böl (script_processor)
+    → OpenAI TTS / ElevenLabs: Her sahne için ses üret (audio_generator)
+    → Stability AI / DALL-E 3: Her sahne için görsel üret (image_generator)
+    → FFmpeg: Görsel + ses → sahne klibi, birleştir (video_editor)
+    → Whisper API: Kelime bazlı altyazı transkripsiyonu (video_editor)
+    → FFmpeg: ASS altyazı yak → final_video.mp4 (video_editor)
+    → YouTube / Instagram: Yayınla (publisher) [opsiyonel]
 """
 
 from __future__ import annotations
@@ -19,56 +26,62 @@ from pathlib import Path
 _IS_STREAMLIT = "streamlit" in sys.modules or any("streamlit" in a for a in sys.argv)
 
 
-def run_pipeline(
+def run_full_pipeline(
     text: str,
-    title: str,
+    title: str = "Kısa Video",
+    max_scenes: int = 8,
+    output_name: str = "final_video.mp4",
+    skip_subtitles: bool = False,
     publish_youtube: bool = False,
     publish_instagram: bool = False,
-    max_scenes: int = 8,
-    clean_temp: bool = True,
 ) -> Path:
     """
-    Tam pipeline: metin → video dosyası.
+    Uçtan uca pipeline: Ham metin → yayına hazır video dosyası.
+
+    Parameters
+    ----------
+    text : str
+        İşlenecek ham metin.
+    title : str
+        Video başlığı.
+    max_scenes : int
+        Maksimum sahne sayısı.
+    output_name : str
+        Çıktı dosya adı (output/ klasörüne kaydedilir).
+    skip_subtitles : bool
+        True ise Whisper + altyazı adımı atlanır (hızlı test modu).
+    publish_youtube : bool
+        True ise video YouTube Shorts'a yüklenir.
+    publish_instagram : bool
+        True ise video Instagram Reels'a yüklenir.
 
     Returns
     -------
     Path
-        Çıktı video dosyasının tam yolu.
+        Kaydedilen final video dosyasının tam yolu.
     """
     from utils.logger import setup_logger
-    from utils.file_utils import clear_temp, unique_output_name
-    from modules.text_processor import split_into_scenes
-    from modules.tts import generate_audio, get_audio_duration
-    from modules.image_generator import generate_image
-    from modules.subtitle_generator import transcribe_audio
-    from modules.video_composer import compose_scene_clip, merge_and_export
+    from services.pipeline import run_core_pipeline
+    from services.video_editor import render_video
     from modules.publisher import publish
 
     setup_logger(log_dir=Path("logs"))
 
-    # 1. Sahnelere böl
-    scenes = split_into_scenes(text, max_scenes=max_scenes)
+    # ── Adım 1-3: Metin → Sahneler → Ses + Görsel ─────────────────────────
+    pipeline_result = run_core_pipeline(
+        text=text,
+        title=title,
+        max_scenes=max_scenes,
+    )
 
-    scene_clips = []
-    for scene in scenes:
-        # 2. TTS: seslendirme
-        audio_path = generate_audio(scene)
+    # ── Adım 4-5: Video birleştirme + Altyazı ─────────────────────────────
+    video_path = render_video(
+        pipeline_result=pipeline_result,
+        output_name=output_name,
+        skip_subtitles=skip_subtitles,
+    )
 
-        # 3. Görsel üret
-        image_path = generate_image(scene)
-
-        # 4. Altyazı çıkar
-        subtitles = transcribe_audio(audio_path, scene.index)
-
-        # 5. Sahne klibi birleştir
-        clip = compose_scene_clip(scene, image_path, audio_path, subtitles)
-        scene_clips.append(clip)
-
-    # 6. Tüm sahneleri tek videoya birleştir ve dışa aktar
-    out_name  = unique_output_name(base="video")
-    video_path = merge_and_export(scene_clips, output_name=out_name)
-
-    # 7. Yayınla (isteğe bağlı)
+    # ── Adım 6: Yayınlama (opsiyonel) ─────────────────────────────────────
     if publish_youtube or publish_instagram:
         publish(
             video_path=video_path,
@@ -77,9 +90,6 @@ def run_pipeline(
             youtube=publish_youtube,
             instagram=publish_instagram,
         )
-
-    if clean_temp:
-        clear_temp()
 
     return video_path
 
@@ -90,26 +100,39 @@ def _cli() -> None:
     import click
 
     @click.command()
-    @click.option("--text",  "-t", required=True,          help="İşlenecek metin veya dosya yolu")
-    @click.option("--title", "-T", default="Kısa Video",   help="Video başlığı")
-    @click.option("--scenes","-s", default=8, type=int,    help="Maksimum sahne sayısı")
-    @click.option("--youtube",     is_flag=True,           help="YouTube'a yükle")
-    @click.option("--instagram",   is_flag=True,           help="Instagram'a yükle")
-    @click.option("--keep-temp",   is_flag=True,           help="Geçici dosyaları silme")
-    def cli(text: str, title: str, scenes: int, youtube: bool, instagram: bool, keep_temp: bool) -> None:
-        """Metinden otomatik kısa video üretir."""
-        # Dosya yolu verilmişse oku
+    @click.option("--text",     "-t", required=True,
+                  help="İşlenecek metin (string) veya .txt dosya yolu")
+    @click.option("--title",    "-T", default="Kısa Video",
+                  help="Video başlığı (varsayılan: 'Kısa Video')")
+    @click.option("--scenes",   "-s", default=8, type=int,
+                  help="Maksimum sahne sayısı (varsayılan: 8)")
+    @click.option("--output",   "-o", default="final_video.mp4",
+                  help="Çıktı dosya adı (varsayılan: final_video.mp4)")
+    @click.option("--no-subs",  is_flag=True,
+                  help="Altyazı adımını atla (hızlı test modu)")
+    @click.option("--youtube",  is_flag=True,
+                  help="YouTube Shorts'a yükle")
+    @click.option("--instagram",is_flag=True,
+                  help="Instagram Reels'a yükle")
+    def cli(
+        text: str, title: str, scenes: int, output: str,
+        no_subs: bool, youtube: bool, instagram: bool,
+    ) -> None:
+        """Metinden otomatik dikey kısa video (Shorts/Reels) üretir."""
+        # .txt dosya yolu verilmişse oku
         p = Path(text)
-        if p.exists() and p.is_file():
-            text = p.read_text(encoding="utf-8")
+        if p.exists() and p.suffix == ".txt":
+            text = p.read_text(encoding="utf-8").strip()
+            click.echo(f"📄 Dosya okundu: {p} ({len(text)} karakter)")
 
-        video_path = run_pipeline(
+        video_path = run_full_pipeline(
             text=text,
             title=title,
+            max_scenes=scenes,
+            output_name=output,
+            skip_subtitles=no_subs,
             publish_youtube=youtube,
             publish_instagram=instagram,
-            max_scenes=scenes,
-            clean_temp=not keep_temp,
         )
         click.echo(f"\n✅ Video hazır: {video_path}")
 
@@ -121,54 +144,112 @@ def _cli() -> None:
 def _streamlit_app() -> None:
     import streamlit as st
 
-    st.set_page_config(page_title="Video Üretici", page_icon="🎬", layout="centered")
+    st.set_page_config(
+        page_title="Kısa Video Üretici",
+        page_icon="🎬",
+        layout="centered",
+    )
+
     st.title("🎬 Metinden Kısa Video Üretici")
-    st.caption("Bir hikaye yaz, otomatik Shorts/Reels videonu oluştur.")
+    st.caption(
+        "Bir hikaye yaz → GPT-4o sahnelere böler → "
+        "AI ses + görsel üretir → FFmpeg video oluşturur → indir veya paylaş."
+    )
 
     with st.form("pipeline_form"):
-        text  = st.text_area("📝 Metin veya Hikaye", height=200,
-                             placeholder="Buraya hikayeni veya metnini yaz...")
+        text = st.text_area(
+            "📝 Metin veya Hikaye",
+            height=220,
+            placeholder="Buraya hikayeni veya metnini yaz...",
+        )
         title = st.text_input("Başlık", value="Kısa Video")
+
         col1, col2 = st.columns(2)
         with col1:
-            max_scenes = st.slider("Maksimum Sahne Sayısı", 3, 15, 8)
+            max_scenes = st.slider("Maks. Sahne Sayısı", 3, 10, 6)
         with col2:
-            clean_temp = st.checkbox("İşlem Sonrası Temizle", value=True)
-        col3, col4 = st.columns(2)
+            output_name = st.text_input("Dosya Adı", value="final_video.mp4")
+
+        col3, col4, col5 = st.columns(3)
         with col3:
-            pub_yt = st.checkbox("YouTube'a Yükle")
+            skip_subs = st.checkbox("Altyazısız (hızlı)")
         with col4:
+            pub_yt = st.checkbox("YouTube'a Yükle")
+        with col5:
             pub_ig = st.checkbox("Instagram'a Yükle")
 
         submitted = st.form_submit_button("🚀 Videoyu Oluştur", use_container_width=True)
 
     if submitted:
         if not text.strip():
-            st.error("Lütfen bir metin girin.")
+            st.error("⚠️ Lütfen bir metin girin.")
             st.stop()
 
-        with st.spinner("Pipeline çalışıyor... (bu birkaç dakika sürebilir)"):
+        progress = st.progress(0, text="Pipeline başlatılıyor...")
+
+        steps = [
+            (15,  "GPT-4o ile sahneler bölünüyor..."),
+            (35,  "TTS ile sesler üretiliyor..."),
+            (55,  "AI görseller üretiliyor..."),
+            (75,  "Sahne klipleri oluşturuluyor..."),
+            (90,  "Whisper altyazılar işleniyor..."),
+            (100, "Video derleniyor..."),
+        ]
+
+        import threading
+
+        result_container: dict = {}
+        error_container:  dict = {}
+
+        def _run() -> None:
             try:
-                video_path = run_pipeline(
+                path = run_full_pipeline(
                     text=text,
                     title=title,
+                    max_scenes=max_scenes,
+                    output_name=output_name,
+                    skip_subtitles=skip_subs,
                     publish_youtube=pub_yt,
                     publish_instagram=pub_ig,
-                    max_scenes=max_scenes,
-                    clean_temp=clean_temp,
                 )
-                st.success(f"✅ Video hazır!")
-                with open(video_path, "rb") as vf:
-                    st.video(vf.read())
-                st.download_button(
-                    "⬇️ Videoyu İndir",
-                    data=open(video_path, "rb").read(),
-                    file_name=video_path.name,
-                    mime="video/mp4",
-                )
-            except Exception as e:
-                st.error(f"Hata oluştu: {e}")
-                raise
+                result_container["path"] = path
+            except Exception as exc:
+                error_container["err"] = exc
+
+        thread = threading.Thread(target=_run, daemon=True)
+        thread.start()
+
+        for pct, label in steps:
+            thread.join(timeout=0)
+            if not thread.is_alive():
+                break
+            progress.progress(pct, text=label)
+            thread.join(timeout=30)
+
+        thread.join()
+        progress.progress(100, text="Tamamlandı!")
+
+        if "err" in error_container:
+            st.error(f"❌ Hata oluştu: {error_container['err']}")
+            raise error_container["err"]
+
+        video_path: Path = result_container["path"]
+        st.success("✅ Video hazır!")
+
+        video_bytes = video_path.read_bytes()
+        st.video(video_bytes)
+        st.download_button(
+            label="⬇️ Videoyu İndir",
+            data=video_bytes,
+            file_name=video_path.name,
+            mime="video/mp4",
+            use_container_width=True,
+        )
+
+        st.info(
+            f"📁 Sunucu yolu: `{video_path}`  |  "
+            f"📦 Boyut: {video_path.stat().st_size / 1_048_576:.1f} MB"
+        )
 
 
 # ── Giriş Noktası ───────────────────────────────────────────────────────────
