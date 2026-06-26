@@ -1,0 +1,53 @@
+# ── Python ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+lib/
+lib64/
+wheels/
+*.whl
+.installed.cfg
+
+# ── Ortam ────────────────────────────────────────────────
+.env
+.venv
+env/
+venv/
+ENV/
+
+# ── API Anahtarları ve Gizli Dosyalar ───────────────────
+assets/youtube_token.json
+assets/youtube_client_secrets.json
+
+# ── Üretilen Geçici Dosyalar ─────────────────────────────
+assets/audio/
+assets/images/
+assets/temp/
+output/
+logs/
+
+# ── Sadece klasör yapısını koru ──────────────────────────
+!assets/audio/.gitkeep
+!assets/images/.gitkeep
+!assets/temp/.gitkeep
+!output/.gitkeep
+
+# ── IDE / OS ─────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ── Whisper / HuggingFace cache ──────────────────────────
+~/.cache/whisper/
+~/.cache/huggingface/
