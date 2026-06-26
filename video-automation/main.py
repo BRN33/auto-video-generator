@@ -63,7 +63,7 @@ def run_full_pipeline(
     from utils.logger import setup_logger
     from services.pipeline import run_core_pipeline
     from services.video_editor import render_video
-    from modules.publisher import publish
+    from services.sharing_service import share_video
 
     setup_logger(log_dir=Path("logs"))
 
@@ -83,7 +83,7 @@ def run_full_pipeline(
 
     # ── Adım 6: Yayınlama (opsiyonel) ─────────────────────────────────────
     if publish_youtube or publish_instagram:
-        publish(
+        share_video(
             video_path=video_path,
             title=title,
             hashtags=["shorts", "keşfet", "viral"],

@@ -37,9 +37,13 @@ google-auth-httplib2>=0.2.0
 google-api-python-client>=2.127.0   # YouTube Data API v3
 
 # ─────────────────────────────────────────────
-# Instagram Yayınlama
+# Instagram Yayınlama (Meta Graph API)
 # ─────────────────────────────────────────────
-instagrapi>=2.0.0            # Instagram private API wrapper
+cloudinary>=1.40.0           # Video geçici hosting (Instagram için zorunlu)
+
+# ─────────────────────────────────────────────
+# YouTube Yayınlama (ek — hâlâ google-api yukarıda)
+# ─────────────────────────────────────────────
 
 # ─────────────────────────────────────────────
 # Arayüz & CLI
